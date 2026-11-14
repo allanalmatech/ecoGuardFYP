@@ -1,0 +1,48 @@
+name: eco_guard_app
+description: "EcoGuard: report harm to River Rwizi with one photo. Works offline."
+publish_to: 'none'
+version: 2.1.0+3
+
+environment:
+  sdk: ^3.11.0
+
+dependencies:
+  flutter:
+    sdk: flutter
+  flutter_riverpod: ^2.6.1      # state
+  go_router: ^14.8.1            # navigation
+  dio: ^5.9.1                   # HTTP
+  sqflite: ^2.4.2               # offline store (reports, inbox, cache)
+  path_provider: ^2.1.5
+  path: ^1.9.1
+  shared_preferences: ^2.5.4    # small settings
+  flutter_secure_storage: ^9.2.4  # sign-in tokens
+  connectivity_plus: ^6.1.4     # know when to sync
+  image_picker: ^1.2.1          # camera
+  geolocator: ^14.0.2           # GPS
+  record: ^6.0.0                # voice notes
+  audioplayers: ^6.4.0          # play back a voice note
+  crypto: ^3.0.7                # photo fingerprint (tamper evidence)
+  xml: ^6.5.0                   # language dictionaries
+  uuid: ^4.5.1
+  url_launcher: ^6.3.1
+  workmanager: ^0.9.0           # uploads queued reports while the app is closed
+  firebase_core: ^4.0.0         # push notifications (active only when configured)
+  firebase_messaging: ^16.0.0
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^6.0.0
+
+flutter:
+  uses-material-design: true
+  assets:
+    - assets/i18n/
+  fonts:
+    - family: Bricolage
+      fonts:
+        - asset: assets/fonts/Bricolage.ttf
+    - family: Atkinson
+      fonts:
+        - asset: assets/fonts/Atkinson.ttf
