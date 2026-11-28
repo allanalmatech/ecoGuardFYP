@@ -39,7 +39,8 @@ ECOGUARD_DATABASE_URL=postgresql+psycopg://ecoguard:choose-a-strong-one@localhos
 ECOGUARD_MEDIA_DIR=/var/lib/ecoguard/media
 ECOGUARD_CORS_ORIGINS=https://ecoguard.example.ug
 ECOGUARD_AI_PROVIDER=anthropic
-ECOGUARD_AI_API_KEY=<your key>
+# The administrator can set or replace this key in Portal > Settings.
+ECOGUARD_AI_API_KEY=
 ECOGUARD_AI_MODEL=<a current vision-capable model id from your provider>
 ECOGUARD_SEED_DEMO=false
 ```
@@ -141,7 +142,8 @@ Android blocks plain `http://` in release builds, so the API must be served over
 
 - Sign in to the portal, open Settings, and replace the provisional river line with your traced one.
 - Send a test report from a phone and watch it appear under Cases.
-- Settings shows whether the AI key is connected.
+- Settings lets the administrator set the AI provider, model and API key. The key is encrypted in the
+  database and is never returned to the portal after saving.
 
 ## 6. Backups and upkeep
 
