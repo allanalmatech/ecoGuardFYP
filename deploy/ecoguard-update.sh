@@ -49,6 +49,5 @@ if command -v flutter >/dev/null 2>&1; then
   mv "$RELEASES/latest.json.tmp" "$RELEASES/latest.json"
 fi
 
-write_status running "Restarting the API." "$commit"
-sudo -n systemctl restart ecoguard
 write_status success "Application updated successfully." "$commit"
+sudo -n systemctl restart ecoguard
