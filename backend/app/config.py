@@ -34,6 +34,10 @@ class Settings(BaseSettings):
     smtp_from: str = ""
     # Push notifications: path to a Firebase service-account JSON file.
     fcm_service_account: str = ""
+    # Deployment and public mobile release files are kept outside the source tree.
+    update_script: str = "/usr/local/sbin/ecoguard-update"
+    update_status_file: str = "/var/lib/ecoguard/update-status.json"
+    release_manifest: str = "/var/lib/ecoguard/releases/latest.json"
     code_minutes: int = 10
 
     seed_demo: bool = True

@@ -1,7 +1,10 @@
 """Administration: people, broadcasts, sponsors, rewards, the audit trail and the river boundary."""
 import csv
 import io
+import json
+import subprocess
 from datetime import datetime, timedelta
+from pathlib import Path
 
 from fastapi import APIRouter, Depends, HTTPException, Request
 from fastapi.responses import StreamingResponse
@@ -384,17 +387,27 @@ def put_boundary(body: BoundaryIn, request: Request, actor: User = Depends(requi
     return get_boundary(actor, db)
 
 
+class AISettingsIn(BaseModel):
+    provider: str = Field(default="anthropic", pattern="^anthropic$")
+    model: str = Field(min_length=1, max_length=120)
+    api_key: str | None = Field(default=None, max_length=500)
+    clear_api_key: bool = False
+
+
 class SettingsIn(BaseModel):
     thresholds: dict[str, float] | None = None
     points_rules: dict[str, int] | None = None
+    ai: AISettingsIn | None = None
 
 
 @router.get("/settings")
 def get_settings_(_: User = Depends(require(rbac.SETTINGS)), db: Session = Depends(get_db)):
     from ..config import get_settings
     s = get_settings()
+    ai_config = settings_store.ai_config(db)
     return {"thresholds": settings_store.get(db, "thresholds"), "points_rules": settings_store.get(db, "points_rules"),
-            "ai": {"provider": s.ai_provider, "model": s.ai_model, "configured": bool(s.ai_api_key)},
+            "ai": {"provider": ai_config["provider"], "model": ai_config["model"],
+                   "configured": bool(ai_config["api_key"])},
             "integrations": {"push": bool(s.fcm_service_account), "sms": bool(s.sms_provider and s.at_api_key),
                              "email": bool(s.smtp_host)}}
 
@@ -411,6 +424,59 @@ def put_settings(body: SettingsIn, request: Request, actor: User = Depends(requi
         if any(v < 0 for v in body.points_rules.values()):
             raise HTTPException(422, "Points cannot be negative.")
         settings_store.put(db, "points_rules", body.points_rules)
-    audit.record(db, "settings.update", actor=actor, detail=body.model_dump(exclude_none=True), request=request)
+    if body.ai:
+        current = settings_store.ai_config(db)
+        if body.ai.clear_api_key:
+            api_key = ""
+        elif body.ai.api_key is None:
+            api_key = current["api_key"]
+        else:
+            api_key = body.ai.api_key.strip()
+        settings_store.put_ai(db, body.ai.provider, body.ai.model.strip(), api_key)
+    detail = body.model_dump(exclude_none=True)
+    if body.ai and "ai" in detail:
+        detail["ai"].pop("api_key", None)
+        detail["ai"]["api_key_updated"] = body.ai.api_key is not None or body.ai.clear_api_key
+    audit.record(db, "settings.update", actor=actor, detail=detail, request=request)
     db.commit()
     return get_settings_(actor, db)
+
+
+# ---- deployment ---------------------------------------------------------------
+
+def _update_status() -> dict:
+    from ..config import get_settings
+    path = Path(get_settings().update_status_file)
+    if not path.is_file():
+        return {"status": "idle", "message": "No update has been run yet."}
+    try:
+        value = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return {"status": "unknown", "message": "The update status could not be read."}
+    return value if isinstance(value, dict) else {"status": "unknown", "message": "Invalid update status."}
+
+
+@router.get("/deployment")
+def deployment_status(_: User = Depends(require(rbac.DEPLOY))):
+    return _update_status()
+
+
+@router.post("/deployment/update", status_code=202)
+def start_deployment(request: Request, actor: User = Depends(require(rbac.DEPLOY)), db: Session = Depends(get_db)):
+    from ..config import get_settings
+    current = _update_status()
+    if current.get("status") == "running":
+        raise HTTPException(409, "An update is already running.")
+    script = Path(get_settings().update_script)
+    if not script.is_file() or not script.stat().st_mode & 0o111:
+        raise HTTPException(503, "The server update script is not installed.")
+    audit.record(db, "deployment.start", actor=actor, entity="deployment", detail={"script": str(script)}, request=request)
+    db.commit()
+    try:
+        subprocess.Popen(
+            [str(script)], cwd=str(script.parent), stdin=subprocess.DEVNULL,
+            stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True,
+        )
+    except OSError as exc:
+        raise HTTPException(503, "The server update could not be started.") from exc
+    return {"status": "running", "message": "Update started. This page will show the result."}

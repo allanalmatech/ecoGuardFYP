@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { api, type User } from "../api";
 import { Field } from "../ui";
 
@@ -7,6 +7,9 @@ export function Login({ onDone }: { onDone: (u: User) => void }) {
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [release, setRelease] = useState<{ available: boolean; url?: string; version?: string } | null>(null);
+
+  useEffect(() => { api.get<typeof release>("/releases/latest").then(setRelease).catch(() => {}); }, []);
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -39,6 +42,11 @@ export function Login({ onDone }: { onDone: (u: User) => void }) {
           <Field label="Phone number or e-mail"><input className="input" value={identifier} onChange={(e) => setIdentifier(e.target.value)} autoComplete="username" required /></Field>
           <Field label="Password"><input className="input" type="password" value={password} onChange={(e) => setPassword(e.target.value)} autoComplete="current-password" required /></Field>
           <button className="btn primary" disabled={busy}>{busy ? "Signing in" : "Sign in"}</button>
+          {release?.available && release.url && <div className="card stack" style={{ marginTop: 8 }}>
+            <b>EcoGuard mobile app</b>
+            <span className="muted small">Download the Android release{release.version ? ` ${release.version}` : ""} that uses this API.</span>
+            <a className="btn" href={release.url}>Download APK</a>
+          </div>}
         </form>
       </section>
     </div>

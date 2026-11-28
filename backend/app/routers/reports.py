@@ -68,7 +68,7 @@ def screen_report(report_id: str) -> None:
         result = ai.Screening(status="unavailable")
         if photo is not None:
             data = (media.media_root() / photo.path).read_bytes()
-            result = ai.get_classifier().classify(data, photo.mime, report.description)
+            result = ai.get_classifier(db).classify(data, photo.mime, report.description)
         report.ai_status, report.ai_category = result.status, result.category
         report.ai_confidence, report.ai_summary = result.confidence, result.summary
         report.ai_flags, report.ai_provider = result.flags, result.provider

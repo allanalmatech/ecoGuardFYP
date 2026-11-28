@@ -8,7 +8,7 @@ from fastapi.middleware.gzip import GZipMiddleware
 
 from .config import get_settings
 from .db import Base, SessionLocal, engine
-from .routers import admin, auth, cases, content, reports
+from .routers import admin, auth, cases, content, releases, reports
 from .seed import seed_demo, seed_reference
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
@@ -34,7 +34,7 @@ app.add_middleware(
     allow_methods=["*"], allow_headers=["*"], expose_headers=["ETag"],
 )
 
-for module in (auth, reports, cases, content, admin):
+for module in (auth, reports, cases, content, admin, releases):
     app.include_router(module.router, prefix="/api/v1")
 
 

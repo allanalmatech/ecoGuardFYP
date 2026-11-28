@@ -11,7 +11,9 @@ from dataclasses import dataclass, field
 from typing import Protocol
 
 import httpx
+from sqlalchemy.orm import Session
 
+from .. import settings_store
 from ..config import get_settings
 
 log = logging.getLogger("ecoguard.ai")
@@ -129,10 +131,18 @@ def set_classifier(classifier: VisionClassifier | None) -> None:
     _override = classifier
 
 
-def get_classifier() -> VisionClassifier:
+def get_classifier(db: Session | None = None) -> VisionClassifier:
     if _override is not None:
         return _override
+    if db is None:
+        from ..db import SessionLocal
+        with SessionLocal() as session:
+            return _classifier_for(settings_store.ai_config(session))
+    return _classifier_for(settings_store.ai_config(db))
+
+
+def _classifier_for(config: dict) -> VisionClassifier:
     s = get_settings()
-    if s.ai_provider == "anthropic" and s.ai_api_key:
-        return AnthropicVision(s.ai_api_key, s.ai_model, s.ai_timeout_seconds)
+    if config["provider"] == "anthropic" and config["api_key"]:
+        return AnthropicVision(config["api_key"], config["model"], s.ai_timeout_seconds)
     return NullClassifier()

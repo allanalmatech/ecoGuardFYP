@@ -1,0 +1,16 @@
+[Unit]
+Description=EcoGuard API
+After=network-online.target postgresql.service
+Wants=network-online.target
+
+[Service]
+WorkingDirectory=/srv/ecoguard/backend
+EnvironmentFile=/srv/ecoguard/.env
+ExecStart=/srv/ecoguard/venv/bin/uvicorn app.main:app --host 127.0.0.1 --port 8000 --workers 1 --proxy-headers
+Restart=always
+RestartSec=3
+User=ecoguard
+Group=ecoguard
+
+[Install]
+WantedBy=multi-user.target
